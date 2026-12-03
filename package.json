@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:fn": "cd supabase/functions && deno test _shared/ classify/",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@preact/signals": "^2.11.4",
