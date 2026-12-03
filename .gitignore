@@ -32,3 +32,4 @@ playwright-report/
 supabase/.temp/
 .playwright-mcp/
 screenshots/
+.claude/
