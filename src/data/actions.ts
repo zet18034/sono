@@ -1,0 +1,71 @@
+import { repo } from './repo'
+import { db } from './localdb'
+import { planApply, type Edits } from '../domain/applyProposal'
+import type { Memo, Proposal, Task, SuggestionPayload } from '../domain/types'
+
+/** 분류기 연결부: 실제는 Supabase Edge Function(classify). 연결 전에는 null → 메모는 '분류 대기'로 남는다. */
+export interface Classifier {
+  classify(memo: Memo): Promise<SuggestionPayload[]>
+}
+let classifier: Classifier | null = null
+export function setClassifier(c: Classifier | null) { classifier = c }
+export function hasClassifier() { return classifier !== null }
+
+function device(): string {
+  if (typeof navigator === 'undefined') return 'unknown'
+  const w = typeof window !== 'undefined' ? window.innerWidth : 0
+  return w >= 1200 ? 'pc' : w >= 768 ? 'tablet' : 'phone'
+}
+
+export async function addMemo(text: string): Promise<Memo | null> {
+  const clean = text.trim()
+  if (!clean) return null
+  const memo = await repo.put('memos', { text: clean, status: 'unclassified', device: device() })
+  void classifyMemo(memo.id)
+  return memo
+}
+
+/** 같은 메모에 이미 제안이 있으면 다시 만들지 않는다(Review 1). */
+export async function classifyMemo(memoId: string): Promise<void> {
+  if (!classifier) return
+  const memo = await repo.get('memos', memoId)
+  if (!memo || memo.status === 'done') return
+  const existing = await db.proposals.where('memo_id').equals(memoId).filter((p) => p.deleted_at === null).count()
+  if (existing > 0) return
+  try {
+    const items = await classifier.classify(memo)
+    for (const payload of items) await repo.put('proposals', { memo_id: memoId, kind: payload.kind, payload, status: 'pending' })
+    await repo.put('memos', { id: memoId, status: 'proposed' })
+  } catch (e) {
+    console.warn('classify failed', e)
+    await repo.put('memos', { id: memoId, status: 'failed' })
+  }
+}
+
+async function closeMemoIfDone(memoId: string) {
+  const left = await db.proposals.where('memo_id').equals(memoId).filter((p) => p.deleted_at === null && p.status === 'pending').count()
+  if (left === 0) await repo.put('memos', { id: memoId, status: 'done' })
+}
+
+/** 승인: 계획대로 줄을 만들고(정해진 id라 두 번 눌러도 한 벌) 제안을 approved로. */
+export async function approveProposal(p: Proposal, edits: Edits = {}): Promise<void> {
+  const fresh = await repo.get('proposals', p.id)
+  if (!fresh || fresh.status !== 'pending') return
+  const projects = await repo.list('projects')
+  const plan = planApply(fresh, projects, edits)
+  for (const row of plan.projects) await repo.put('projects', { sort: projects.length, ...row })
+  for (const row of plan.tasks) await repo.put('tasks', row)
+  for (const row of plan.events) await repo.put('events', row)
+  for (const row of plan.thoughts) await repo.put('thoughts', row)
+  await repo.put('proposals', { id: p.id, status: 'approved', payload: { ...fresh.payload, ...edits } })
+  await closeMemoIfDone(p.memo_id)
+}
+
+export async function dismissProposal(p: Proposal): Promise<void> {
+  await repo.put('proposals', { id: p.id, status: 'dismissed' })
+  await closeMemoIfDone(p.memo_id)
+}
+
+export async function toggleTask(t: Task): Promise<void> {
+  await repo.put('tasks', { id: t.id, completed_at: t.completed_at ? null : new Date().toISOString() })
+}
