@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { live, repo } from '../../data/repo'
 import { dayFragments } from '../../domain/journal'
 import { addDays, formatKoLong, kstDate } from '../../domain/dates'
+import { derivedId } from '../../domain/applyProposal'
 
 const day = signal(kstDate())
 
@@ -16,7 +17,8 @@ function FreeText({ date }: { date: string }) {
     setText(v); setSaved(false)
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(async () => {
-      await repo.put('journal_entries', entry ? { id: entry.id, text: v } : { date, text: v })
+      // 날짜에서 정한 id: 두 기기가 같은 날 따로 써도 한 줄로 합쳐진다
+      await repo.put('journal_entries', { id: entry?.id ?? derivedId('journal', date), date, text: v })
       setSaved(true)
     }, 1000)
   }

@@ -46,7 +46,9 @@ export async function runSync(remote: Remote): Promise<{ pushed: number; pulled:
         const local = (await t.get(row.id)) as Row | undefined
         await t.put(mergeRow(local, row))
       }
-      const newest = rows.reduce((m, r) => (r.updated_at > m ? r.updated_at : m), cursor ?? '')
+      // 받아 오기 기준은 서버가 받은 시각(오프라인에서 고친 줄의 과거 updated_at 때문에 놓치지 않게)
+      const stamp = (r: Row) => (r as Row & { server_updated_at?: string }).server_updated_at ?? r.updated_at
+      const newest = rows.reduce((m, r) => (stamp(r) > m ? stamp(r) : m), cursor ?? '')
       await db.meta.put({ key: cursorKey(table), value: newest })
     })
     pulled += rows.length
