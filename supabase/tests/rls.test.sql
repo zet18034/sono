@@ -1,6 +1,6 @@
 -- 설계 §7-1·2: 본인만 읽기·쓰기, 허용 목록 계정만 가입
 begin;
-select plan(27);
+select plan(29);
 
 insert into public.allowed_emails(email) values ('a@test.local'), ('b@test.local');
 insert into auth.users (id, email, instance_id, aud, role)
@@ -14,6 +14,10 @@ select throws_ok(
 -- 7개 데이터 표 + 내부 표 2개 모두 RLS 켜짐
 select ok((select relrowsecurity from pg_class where oid = ('public.' || t)::regclass), t || ' RLS 켜짐')
 from unnest(array['memos','proposals','projects','tasks','events','thoughts','journal_entries','allowed_emails','classify_usage']) t;
+
+-- 표 권한이 명시돼 있다(원격처럼 자동 권한이 없어도 동작하도록)
+select ok(has_table_privilege('authenticated', 'public.memos', 'INSERT, SELECT, UPDATE'), 'authenticated는 memos 조회·추가·수정 권한');
+select ok(not has_table_privilege('authenticated', 'public.memos', 'DELETE'), 'authenticated는 memos 지우기 권한 없음');
 
 -- A로 각 표에 한 줄씩
 set local role authenticated;
