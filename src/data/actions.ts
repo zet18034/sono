@@ -1,6 +1,6 @@
 import { repo } from './repo'
 import { db } from './localdb'
-import { planApply, type Edits } from '../domain/applyProposal'
+import { planApply, derivedId, type Edits } from '../domain/applyProposal'
 import type { Memo, Proposal, Task, SuggestionPayload } from '../domain/types'
 
 /** 분류기 연결부: 실제는 Supabase Edge Function(classify). 연결 전에는 null → 메모는 '분류 대기'로 남는다. */
@@ -34,7 +34,8 @@ export async function classifyMemo(memoId: string): Promise<void> {
   if (existing > 0) return
   try {
     const items = await classifier.classify(memo)
-    for (const payload of items) await repo.put('proposals', { memo_id: memoId, kind: payload.kind, payload, status: 'pending' })
+    // 제안 id는 메모 id에서 정한다: 두 기기가 같은 메모를 동시에 분류해도 한 벌
+    for (const [i, payload] of items.entries()) await repo.put('proposals', { id: derivedId(memoId, `p${i}`), memo_id: memoId, kind: payload.kind, payload, status: 'pending' })
     await repo.put('memos', { id: memoId, status: 'proposed' })
   } catch (e) {
     console.warn('classify failed', e)

@@ -4,15 +4,16 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: 'e2e',
   timeout: 30_000,
-  use: { baseURL: 'http://localhost:5173/sono/', locale: 'ko-KR', timezoneId: 'Asia/Seoul' },
+  use: { baseURL: 'http://localhost:5174/sono/', locale: 'ko-KR', timezoneId: 'Asia/Seoul' },
   projects: [
     { name: 'phone', use: { viewport: { width: 360, height: 800 }, hasTouch: true } },
     { name: 'tablet', use: { viewport: { width: 800, height: 1280 }, hasTouch: true } },
     { name: 'pc', use: { viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:5173/sono/',
+    command: 'npx vite --port 5174 --strictPort',
+    url: 'http://localhost:5174/sono/',
+    env: { VITE_LOCAL_ONLY: '1' },
     reuseExistingServer: true,
     timeout: 60_000,
   },

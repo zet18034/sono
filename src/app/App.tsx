@@ -12,6 +12,8 @@ import { QuickAdd, openQuickAdd } from '../ui/memo/QuickAdd'
 import { QuickInput } from '../ui/memo/QuickInput'
 import { DetailPane } from '../ui/detail/DetailPane'
 import { ProjectNavList } from '../ui/project/ProjectNavList'
+import { Login } from '../ui/auth/Login'
+import { authState } from '../data/session'
 
 function ScreenView({ screen }: { screen: Screen }) {
   switch (screen) {
@@ -88,6 +90,7 @@ function Sidebar({ current }: { current: Screen }) {
 }
 
 export function App() {
+  if (authState.value === 'loading' || authState.value === 'signed-out') return <Login />
   const lay = layout.value
   const r = route.value
   const showFab = lay !== 'wide'
