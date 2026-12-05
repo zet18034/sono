@@ -1,10 +1,50 @@
 import { live, repo } from '../../data/repo'
 import { selectedTaskId, selectTask } from './selection'
-import { toggleTask } from '../../data/actions'
+import { useState } from 'preact/hooks'
+import { toggleTask, createProject } from '../../data/actions'
 import type { Priority, Task } from '../../domain/types'
 import { kstDate, kstTime } from '../../domain/dates'
 
 const PRI_LABEL = ['없음', '낮음', '보통', '높음']
+const NEW_PROJECT = '__new__'
+
+/** 프로젝트 고르기. 맨 아래 '+ 새 프로젝트'를 고르면 이름 칸이 열리고, 만들면 바로 이 할 일에 붙인다. */
+function ProjectPicker({ task, save }: { task: Task; save: (patch: Partial<Task>) => unknown }) {
+  const projects = live('projects').value
+  const [creating, setCreating] = useState(false)
+  const [name, setName] = useState('')
+  const close = () => { setCreating(false); setName('') }
+  const create = async () => {
+    const id = await createProject(name)
+    if (id) await save({ project_id: id, step_order: null })
+    close()
+  }
+  return (
+    <>
+      <label class="td-row"><b>프로젝트</b>
+        <select value={creating ? NEW_PROJECT : (task.project_id ?? '')} onChange={(e) => {
+          const v = (e.target as HTMLSelectElement).value
+          if (v === NEW_PROJECT) { setCreating(true); return }
+          close()
+          save({ project_id: v || null, step_order: null })
+        }}>
+          <option value="">없음</option>
+          {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          <option value={NEW_PROJECT}>+ 새 프로젝트…</option>
+        </select>
+      </label>
+      {creating && (
+        <form class="td-newproj" onSubmit={(e) => { e.preventDefault(); void create() }}>
+          <input aria-label="새 프로젝트 이름" placeholder="예: 옷방 정리" value={name} autoFocus
+            onInput={(e) => setName((e.target as HTMLInputElement).value)}
+            onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }} />
+          <button class="btn pri" type="submit" disabled={!name.trim()}>만들기</button>
+          <button class="btn" type="button" onClick={close}>취소</button>
+        </form>
+      )}
+    </>
+  )
+}
 
 function TaskDetail({ task }: { task: Task }) {
   const projects = live('projects').value
@@ -32,12 +72,7 @@ function TaskDetail({ task }: { task: Task }) {
           {PRI_LABEL.map((l, i) => <option key={i} value={i}>{l}</option>)}
         </select>
       </label>
-      <label class="td-row"><b>프로젝트</b>
-        <select value={task.project_id ?? ''} onChange={(e) => save({ project_id: (e.target as HTMLSelectElement).value || null, step_order: null })}>
-          <option value="">없음</option>
-          {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-      </label>
+      <ProjectPicker key={task.id} task={task} save={save} />
       <label class="td-row"><b>태그</b><input value={task.tags.join(' ')} placeholder="띄어쓰기로 구분" onChange={(e) => save({ tags: (e.target as HTMLInputElement).value.split(/\s+/).map((x) => x.replace(/^#/, '')).filter(Boolean) })} /></label>
       {task.needs_confirmation && (
         <div class="td-warn"><span class="warn">⚠ {task.note ?? '확인 필요'}</span><button class="btn" onClick={() => save({ needs_confirmation: false })}>확인함</button></div>

@@ -11,7 +11,7 @@ export default defineConfig({
     { name: 'pc', use: { viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
-    command: 'npx vite --port 5174 --strictPort',
+    command: 'npx vite --port 5174 --strictPort --bypass-lock',
     url: 'http://localhost:5174/sono/',
     env: { VITE_LOCAL_ONLY: '1' },
     reuseExistingServer: true,

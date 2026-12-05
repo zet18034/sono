@@ -85,3 +85,31 @@ test('폰·태블릿에서 상세를 연 채 다른 화면으로 가면 상세�
   await page.goto('./#/calendar')
   await expect(page.getByRole('complementary', { name: '상세' })).toBeHidden()
 })
+
+test('상세에서 새 프로젝트를 만들어 할 일을 옮기고, 같은 이름은 다시 만들지 않는다', async ({ page }, info) => {
+  await page.goto('./#/more')
+  await page.getByRole('button', { name: /예시 데이터 넣기/ }).click()
+  await goMenu(page, '오늘', info.project.name)
+  await page.getByText('제로콜라 주문').first().click()
+  const detail = page.getByRole('complementary', { name: '상세' })
+  const picker = detail.getByRole('combobox', { name: '프로젝트' })
+  await picker.selectOption({ label: '+ 새 프로젝트…' })
+  const nameBox = detail.getByRole('textbox', { name: '새 프로젝트 이름' })
+  await expect(nameBox).toBeFocused()
+  await nameBox.fill('  옷방 정리 ')
+  await detail.getByRole('button', { name: '만들기' }).click()
+  await expect(nameBox).toBeHidden()
+  await expect(picker.locator('option:checked')).toHaveText('옷방 정리')
+  await expect(detail.getByRole('link', { name: '옷방 정리' })).toBeVisible()
+
+  // 같은 이름으로 또 만들면 새로 생기지 않고 있던 것을 고른다
+  await picker.selectOption({ label: '+ 새 프로젝트…' })
+  await nameBox.fill('옷방 정리')
+  await nameBox.press('Enter')
+  await expect(picker.locator('option', { hasText: '옷방 정리' })).toHaveCount(1)
+
+  // 취소하면 원래 프로젝트가 그대로
+  await picker.selectOption({ label: '+ 새 프로젝트…' })
+  await detail.getByRole('button', { name: '취소' }).click()
+  await expect(picker.locator('option:checked')).toHaveText('옷방 정리')
+})

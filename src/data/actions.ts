@@ -70,3 +70,14 @@ export async function dismissProposal(p: Proposal): Promise<void> {
 export async function toggleTask(t: Task): Promise<void> {
   await repo.put('tasks', { id: t.id, completed_at: t.completed_at ? null : new Date().toISOString() })
 }
+
+/** 앱에서 직접 프로젝트를 만든다. 같은 이름(앞뒤 공백 무시)이 있으면 그것을 돌려준다. */
+export async function createProject(name: string): Promise<string | null> {
+  const clean = name.trim()
+  if (!clean) return null
+  const projects = await repo.list('projects')
+  const same = projects.find((p) => p.name.trim() === clean)
+  if (same) return same.id
+  const row = await repo.put('projects', { name: clean, sort: projects.length })
+  return row.id
+}
