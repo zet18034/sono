@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:fn": "cd supabase/functions && deno test _shared/ classify/",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:flows": "playwright test -c playwright.flows.config.ts"
   },
   "dependencies": {
     "@preact/signals": "^2.11.4",

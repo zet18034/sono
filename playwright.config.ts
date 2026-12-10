@@ -3,6 +3,7 @@ import { defineConfig } from '@playwright/test'
 // 설계 §10: 폰·태블릿·PC 세 폭에서 모두 확인한다.
 export default defineConfig({
   testDir: 'e2e',
+  testIgnore: 'flows.spec.ts', // 로컬 Supabase가 필요한 흐름 테스트는 playwright.flows.config.ts
   timeout: 30_000,
   use: { baseURL: 'http://localhost:5174/sono/', locale: 'ko-KR', timezoneId: 'Asia/Seoul' },
   projects: [
