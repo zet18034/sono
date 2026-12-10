@@ -33,7 +33,7 @@ export async function handleClassify(memoId: string, store: Store, ai: AI, now: 
   try {
     const r = await ai.classify(SYSTEM_PROMPT, user)
     if (r.stop === 'refusal' || !r.parsed) return { status: 502, body: { error: 'ai_failed' } }
-    return { status: 200, body: sanitize(memo.text, r.parsed) }
+    return { status: 200, body: sanitize(memo.text, r.parsed, kstDay(now)) }
   } catch (e) {
     console.error('classify ai error', e instanceof Error ? e.message : e)
     return { status: 502, body: { error: 'ai_failed' } }

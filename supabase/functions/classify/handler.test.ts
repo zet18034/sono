@@ -28,6 +28,15 @@ Deno.test('정상: 재검사한 제안을 돌려준다', async () => {
   assertEquals((res.body as { items: unknown[] }).items.length, 1)
 })
 
+Deno.test('시각만 있는 메모는 한국 날짜 기준 오늘로(자정 넘은 00:30도 그날)', async () => {
+  const walk: ClassifyResult = { items: [{ ...okResult.items[0], title: '강아지 산책', date: null, start_time: '07:00', date_evidence: '7시' }] }
+  const st = store({ async getMemo() { return { id: 'm1', text: '7시 강아지 산책' } } })
+  const res = await handleClassify('m1', st, ai({ stop: 'end_turn', parsed: walk }), new Date('2026-12-04T15:30:00Z')) // 한국 12/5 00:30
+  const item = (res.body as ClassifyResult).items[0]
+  assertEquals(item.date, '2026-12-05')
+  assertEquals(item.start_time, '07:00')
+})
+
 Deno.test('맥락에 한국 날짜와 프로젝트 목록, 메모가 데이터로 들어간다', async () => {
   const a = ai({ stop: 'end_turn', parsed: okResult })
   await handleClassify('m1', store(), a, NOW)

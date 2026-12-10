@@ -61,6 +61,24 @@ Deno.test('날짜가 없는데 시각만 있으면 시각도 지우고 확인 �
   assertEquals(r.items[0].needs_confirmation, true)
 })
 
+Deno.test('날짜 말 없이 시각만 있으면 오늘로 잡는다(근거는 시각 문구)', () => {
+  const r = sanitize('7시 강아지 산책', one(sug({ date: null, start_time: '19:00', date_evidence: '7시' })), '2026-12-10')
+  assertEquals(r.items[0].date, '2026-12-10')
+  assertEquals(r.items[0].start_time, '19:00')
+})
+
+Deno.test('시각 근거가 메모에 없으면 오늘로 채우지 않고 지운다', () => {
+  const r = sanitize('강아지 산책', one(sug({ date: null, start_time: '19:00', date_evidence: '7시' })), '2026-12-10')
+  assertEquals(r.items[0].date, null)
+  assertEquals(r.items[0].start_time, null)
+  assertEquals(r.items[0].needs_confirmation, true)
+})
+
+Deno.test('시각도 날짜도 없으면 오늘로 채우지 않는다', () => {
+  const r = sanitize('강아지 산책', one(sug({ date: null, start_time: null, date_evidence: null })), '2026-12-10')
+  assertEquals(r.items[0].date, null)
+})
+
 Deno.test('끝 시각이 시작보다 이르면 끝 시각을 지운다', () => {
   const r = sanitize('토요일 7시~5시', one(sug({ date: '2026-12-05', start_time: '19:00', end_time: '17:00', date_evidence: '토요일' })))
   assertEquals(r.items[0].end_time, null)
