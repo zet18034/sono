@@ -1,6 +1,7 @@
 import { live } from '../../data/repo'
 import { hasClassifier, classifyMemo } from '../../data/actions'
 import { ProposalCard } from './ProposalCard'
+import { syncState } from '../../data/session'
 
 /** 처리 안 된 메모: 제안 대기 카드 + 분류 대기·실패 메모 */
 export function PendingList({ limit }: { limit?: number }) {
@@ -23,7 +24,8 @@ export function PendingList({ limit }: { limit?: number }) {
             <div class="prop-line">
               {m.status === 'failed'
                 ? <><span class="warn">분류에 실패했어요</span><button class="btn" onClick={() => classifyMemo(m.id)}>다시 시도</button></>
-                : <span class="muted">{hasClassifier() ? 'Claude가 정리하는 중…' : '분류 대기 · 서버 연결 후 Claude가 정리해요'}</span>}
+                : <span class="muted">{!hasClassifier() ? '분류 대기 · 서버 연결 후 Claude가 정리해요'
+                  : syncState.value === 'offline' ? '오프라인 · 연결되면 Claude가 정리해요' : 'Claude가 정리하는 중…'}</span>}
             </div>
           </article>
         )

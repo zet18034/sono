@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { dayFragments } from './journal'
+import { dayFragments, journalId } from './journal'
 import { task, memo } from './fixtures'
 
 describe('dayFragments', () => {
@@ -18,5 +18,13 @@ describe('dayFragments', () => {
   })
   it('지운 메모는 빠진다', () => {
     expect(dayFragments('2026-12-04', [memo({ id: 'a', text: 'x', created_at: '2026-12-04T01:00:00Z', deleted_at: '2026-12-04T02:00:00Z' })], [])).toEqual([])
+  })
+})
+
+describe('journalId', () => {
+  it('같은 사람·같은 날은 같은 id, 다른 사람은 다른 id', () => {
+    expect(journalId('u1', '2026-12-10')).toBe(journalId('u1', '2026-12-10'))
+    expect(journalId('u1', '2026-12-10')).not.toBe(journalId('u2', '2026-12-10'))
+    expect(journalId('u1', '2026-12-10')).not.toBe(journalId('u1', '2026-12-11'))
   })
 })

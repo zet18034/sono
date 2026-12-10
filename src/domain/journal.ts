@@ -1,5 +1,11 @@
 import type { Memo, Task } from './types'
 import { kstDate, kstTime } from './dates'
+import { derivedId } from './applyProposal'
+
+/** 그날 자유글의 id: 사용자·날짜에서 정한다. 한 사람의 두 기기는 한 줄로 합쳐지고, 다른 사람과는 겹치지 않는다. */
+export function journalId(userId: string, date: string): string {
+  return derivedId(`journal:${userId}`, date)
+}
 
 export interface Fragment {
   id: string

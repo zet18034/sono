@@ -25,6 +25,8 @@ export async function addMemo(text: string): Promise<Memo | null> {
   return memo
 }
 
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
+
 /** 같은 메모에 이미 제안이 있으면 다시 만들지 않는다(Review 1). */
 export async function classifyMemo(memoId: string): Promise<void> {
   if (!classifier) return
@@ -32,6 +34,8 @@ export async function classifyMemo(memoId: string): Promise<void> {
   if (!memo || memo.status === 'done') return
   const existing = await db.proposals.where('memo_id').equals(memoId).filter((p) => p.deleted_at === null).count()
   if (existing > 0) return
+  // 오프라인이면 분류 대기로 둔다 → 다시 온라인이 되면 classifyPending이 집어 간다(설계 §10)
+  if (isOffline()) return
   try {
     const items = await classifier.classify(memo)
     // 제안 id는 메모 id에서 정한다: 두 기기가 같은 메모를 동시에 분류해도 한 벌
@@ -39,7 +43,8 @@ export async function classifyMemo(memoId: string): Promise<void> {
     await repo.put('memos', { id: memoId, status: 'proposed' })
   } catch (e) {
     console.warn('classify failed', e)
-    await repo.put('memos', { id: memoId, status: 'failed' })
+    // 보내는 중에 연결이 끊긴 것이면 실패로 굳히지 않는다
+    await repo.put('memos', { id: memoId, status: isOffline() ? 'unclassified' : 'failed' })
   }
 }
 

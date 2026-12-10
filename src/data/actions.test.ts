@@ -38,6 +38,19 @@ describe('actions', () => {
     expect((await repo.get('memos', m.id))!.status).toBe('failed')
   })
 
+  it('오프라인이면 분류를 부르지 않고 분류 대기로 둔다(다시 온라인이 되면 재시도)', async () => {
+    let calls = 0
+    setClassifier({ classify: async () => { calls++; return [sug({})] } })
+    const m = await repo.put('memos', { text: '우산 챙기기', status: 'unclassified' })
+    const online = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+    Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true })
+    try { await classifyMemo(m.id) } finally { if (online) Object.defineProperty(globalThis, 'navigator', online) }
+    expect(calls).toBe(0)
+    expect((await repo.get('memos', m.id))!.status).toBe('unclassified')
+    await classifyMemo(m.id)
+    expect(calls).toBe(1)
+  })
+
   it('승인을 두 번 눌러도 항목은 한 벌, 모두 처리되면 메모 done', async () => {
     const m = await repo.put('memos', { text: '토요일 7시 저녁', status: 'proposed' })
     const p = await repo.put('proposals', { memo_id: m.id, kind: 'event', status: 'pending', payload: sug({ kind: 'event', title: '저녁', date: '2026-12-05', start_time: '19:00' }) })
