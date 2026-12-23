@@ -1,6 +1,6 @@
 -- 설계 §7-1·2: 본인만 읽기·쓰기, 허용 목록 계정만 가입
 begin;
-select plan(29);
+select plan(35);
 
 insert into public.allowed_emails(email) values ('a@test.local'), ('b@test.local');
 insert into auth.users (id, email, instance_id, aud, role)
@@ -61,6 +61,23 @@ update public.tasks set title = '새 제목', updated_at = '2030-01-01T00:00:00Z
 update public.tasks set title = '옛 제목', updated_at = '2020-01-01T00:00:00Z' where id = 'aaaaaaaa-0000-4000-8000-000000000004';
 select is((select title from public.tasks where id = 'aaaaaaaa-0000-4000-8000-000000000004'), '새 제목', '더 오래된 수정은 무시된다');
 select ok((select server_updated_at > now() - interval '1 minute' from public.tasks where id = 'aaaaaaaa-0000-4000-8000-000000000004'), 'server_updated_at은 서버 시각');
+
+-- 깨우기: 비로그인은 함수로 시각만 적고, 표에는 직접 손대지 못하며, 한 시간에 한 번만 실제로 쓴다
+reset role;
+select ok((select relrowsecurity from pg_class where oid = 'public.heartbeat'::regclass), 'heartbeat RLS 켜짐');
+set local role anon;
+select ok(public.heartbeat() is not null, '비로그인도 heartbeat()를 부를 수 있다');
+select throws_ok($$ select count(*) from public.heartbeat $$, '42501', null, '비로그인은 heartbeat 표를 직접 못 본다');
+reset role;
+update public.heartbeat set beat_at = now() - interval '10 minutes';
+set local role anon;
+select is(public.heartbeat(), now() - interval '10 minutes', '한 시간이 안 됐으면 다시 쓰지 않는다');
+reset role;
+update public.heartbeat set beat_at = now() - interval '2 hours';
+set local role anon;
+select is(public.heartbeat(), now(), '한 시간이 지났으면 새 시각을 적는다');
+reset role;
+select is((select count(*)::int from public.heartbeat), 1, 'heartbeat는 늘 한 줄');
 
 select * from finish();
 rollback;
